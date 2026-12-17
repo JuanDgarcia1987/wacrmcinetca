@@ -15,6 +15,7 @@ import {
   DollarSign,
   StickyNote,
   Plus,
+  ShoppingCart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,6 +38,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const [tags, setTags] = useState<(Tag & { contact_tag_id: string })[]>([]);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [markingPurchase, setMarkingPurchase] = useState(false);
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
@@ -122,6 +124,54 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
     }
     setAddingNote(false);
   }, [contact, newNote, accountId]);
+
+  const handleMarkPurchase = useCallback(async () => {
+    if (!contact) return;
+    setMarkingPurchase(true);
+    try {
+      const supabase = createClient();
+      // Obtener el ID de la conversación activa desde el contact
+      // Necesitamos encontrar la conversación de este contacto
+      const { data: convData } = await supabase
+        .from("conversations")
+        .select("id")
+        .eq("contact_id", contact.id)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!convData?.id) {
+        console.error("[sidebar] No hay conversación activa para este contacto");
+        return;
+      }
+
+      const res = await fetch(
+        `/api/v1/conversations/${convData.id}/purchase`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error("[sidebar] Error marcando compra:", err);
+        alert(err.error || "Error al marcar compra");
+        return;
+      }
+
+      const data = await res.json();
+      console.log("[sidebar] Compra marcada:", data);
+      // Refrescar tags para mostrar el nuevo tag
+      await fetchContactData();
+    } catch (err) {
+      console.error("[sidebar] Error inesperado:", err);
+      alert("Error inesperado al marcar compra");
+    } finally {
+      setMarkingPurchase(false);
+    }
+  }, [contact, fetchContactData]);
 
   if (!contact) {
     return (
@@ -211,6 +261,29 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 ))
               )}
             </div>
+          </div>
+
+          {/* Divider */}
+          <div className="my-4 border-t border-border" />
+
+          {/* Marcar como compra */}
+          <div className="mt-4">
+            <Button
+              size="sm"
+              variant="destructive"
+              className="w-full h-10 text-xs"
+              onClick={handleMarkPurchase}
+              disabled={markingPurchase}
+            >
+              {markingPurchase ? (
+                <ShoppingCart className="h-3 w-3 mr-2" /> Marcando...
+              ) : (
+                <ShoppingCart className="h-3 w-3 mr-2" /> Marcar como compra
+              )}
+            </Button>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Envía evento de compra a Meta y asigna tag "Compra completada"
+            </p>
           </div>
 
           {/* Divider */}

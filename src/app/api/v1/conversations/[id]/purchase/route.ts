@@ -33,11 +33,12 @@ export async function POST(
       return NextResponse.json({ error: 'Cuerpo inválido' }, { status: 400 });
     }
 
-    // Leer conversación con contacto (para obtener el teléfono)
+    // Leer conversación con contacto (para obtener el teléfono y user_id)
     const { data: conversation, error: convError } = await ctx.supabase
       .from('conversations')
       .select(`
         id,
+        user_id,
         purchase_sent_at,
         contact:contact_id (
           id,
@@ -61,7 +62,7 @@ export async function POST(
       return NextResponse.json({ error: 'Ya se registró una compra para esta conversación' }, { status: 409 });
     }
 
-    const contact = (conversation as any).contact as { phone?: string } | null;
+    const contact = (conversation as any).contact as { phone?: string; id?: string } | null;
     if (!contact?.phone) {
       return NextResponse.json({ error: 'El contacto no tiene teléfono' }, { status: 400 });
     }
@@ -93,11 +94,62 @@ export async function POST(
 
     if (updateError) {
       console.error('[api/purchase] update error:', updateError);
-      // El evento ya se envió a Meta, pero no pudimos rastrearlo en DB.
       return NextResponse.json({
         ok: true,
         warning: 'Evento enviado a Meta pero no se pudo rastrear en CRM',
       });
+    }
+
+    // ============================================================
+    // Asignar tag "Compra completada" al contacto
+    // ============================================================
+    const userId = (conversation as any).user_id;
+    const contactId = contact.id;
+
+    if (userId && contactId) {
+      try {
+        // Buscar tag existente
+        const { data: existingTags } = await ctx.supabase
+          .from('tags')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('name', 'Compra completada')
+          .maybeSingle();
+
+        let tagId = existingTags?.id;
+
+        // Si no existe, crearlo
+        if (!tagId) {
+          const { data: newTag, error: tagError } = await ctx.supabase
+            .from('tags')
+            .insert({
+              user_id: userId,
+              name: 'Compra completada',
+              color: '#10b981', // verde
+            })
+            .select('id')
+            .single();
+
+          if (tagError) {
+            console.warn('[api/purchase] no se pudo crear tag:', tagError.message);
+          } else {
+            tagId = newTag.id;
+          }
+        }
+
+        // Asignar tag al contacto
+        if (tagId) {
+          await ctx.supabase
+            .from('contact_tags')
+            .insert({
+              contact_id: contactId,
+              tag_id: tagId,
+            });
+        }
+      } catch (tagErr) {
+        // No bloquear la respuesta por un error de tag
+        console.warn('[api/purchase] error asignando tag:', tagErr);
+      }
     }
 
     return NextResponse.json({ ok: true, purchaseSent: true });
