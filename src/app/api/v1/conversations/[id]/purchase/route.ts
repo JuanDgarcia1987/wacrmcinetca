@@ -1,6 +1,6 @@
 // ============================================================
 // POST /api/v1/conversations/{id}/purchase — marcar como venta
-// Envía evento Purchase a Meta Conversions API y rastrea en DB
+// Envía evento Purchase a Meta Conversions API y asigna tag
 // ============================================================
 
 import { NextResponse } from 'next/server';
@@ -33,36 +33,33 @@ export async function POST(
       return NextResponse.json({ error: 'Cuerpo inválido' }, { status: 400 });
     }
 
-    // Leer conversación con contacto (para obtener el teléfono y user_id)
+    // Leer la conversación para obtener user_id y contact_id
     const { data: conversation, error: convError } = await ctx.supabase
       .from('conversations')
-      .select(`
-        id,
-        user_id,
-        purchase_sent_at,
-        contact:contact_id (
-          id,
-          phone
-        )
-      `)
+      .select('id, user_id, contact_id, account_id')
       .eq('id', conversationId)
       .eq('account_id', ctx.accountId)
       .maybeSingle();
 
     if (convError) {
       console.error('[api/purchase] read error:', convError);
-      return NextResponse.json({ error: 'Error al leer conversación' }, { status: 500 });
+      return NextResponse.json({ error: 'Error al leer la conversación' }, { status: 500 });
     }
     if (!conversation) {
       return NextResponse.json({ error: 'Conversación no encontrada' }, { status: 404 });
     }
 
-    // Evitar duplicados: si ya se envió el evento de compra, no reenviar
-    if (conversation.purchase_sent_at) {
-      return NextResponse.json({ error: 'Ya se registró una compra para esta conversación' }, { status: 409 });
-    }
+    // Leer el contacto para obtener el teléfono
+    const { data: contact, error: contactError } = await ctx.supabase
+      .from('contacts')
+      .select('id, phone')
+      .eq('id', conversation.contact_id)
+      .maybeSingle();
 
-    const contact = (conversation as any).contact as { phone?: string; id?: string } | null;
+    if (contactError) {
+      console.error('[api/purchase] contact read error:', contactError);
+      return NextResponse.json({ error: 'Error al leer el contacto' }, { status: 500 });
+    }
     if (!contact?.phone) {
       return NextResponse.json({ error: 'El contacto no tiene teléfono' }, { status: 400 });
     }
@@ -85,25 +82,8 @@ export async function POST(
       );
     }
 
-    // Marcar como enviada en la base de datos
-    const { error: updateError } = await ctx.supabase
-      .from('conversations')
-      .update({ purchase_sent_at: new Date().toISOString() })
-      .eq('id', conversationId)
-      .eq('account_id', ctx.accountId);
-
-    if (updateError) {
-      console.error('[api/purchase] update error:', updateError);
-      return NextResponse.json({
-        ok: true,
-        warning: 'Evento enviado a Meta pero no se pudo rastrear en CRM',
-      });
-    }
-
-    // ============================================================
     // Asignar tag "Compra completada" al contacto
-    // ============================================================
-    const userId = (conversation as any).user_id;
+    const userId = conversation.user_id;
     const contactId = contact.id;
 
     if (userId && contactId) {
@@ -118,14 +98,13 @@ export async function POST(
 
         let tagId = existingTags?.id;
 
-        // Si no existe, crearlo
         if (!tagId) {
           const { data: newTag, error: tagError } = await ctx.supabase
             .from('tags')
             .insert({
               user_id: userId,
               name: 'Compra completada',
-              color: '#10b981', // verde
+              color: '#10b981',
             })
             .select('id')
             .single();
@@ -137,7 +116,6 @@ export async function POST(
           }
         }
 
-        // Asignar tag al contacto
         if (tagId) {
           await ctx.supabase
             .from('contact_tags')
@@ -147,7 +125,6 @@ export async function POST(
             });
         }
       } catch (tagErr) {
-        // No bloquear la respuesta por un error de tag
         console.warn('[api/purchase] error asignando tag:', tagErr);
       }
     }
