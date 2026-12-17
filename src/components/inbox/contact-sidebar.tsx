@@ -16,6 +16,7 @@ import {
   StickyNote,
   Plus,
   ShoppingCart,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -136,7 +137,6 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const handleConfirmPurchase = useCallback(async () => {
     if (!contact) return;
     setMarkingPurchase(true);
-    setShowPurchaseDialog(false);
     try {
       const supabase = createClient();
       // Obtener el ID de la conversación activa desde el contact
@@ -150,6 +150,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
       if (!convData?.id) {
         console.error("[sidebar] No hay conversación activa para este contacto");
+        setMarkingPurchase(false);
+        setShowPurchaseDialog(false);
         return;
       }
 
@@ -168,6 +170,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
         const err = await res.json().catch(() => ({}));
         console.error("[sidebar] Error marcando compra:", err);
         alert(err.error || "Error al marcar compra");
+        setMarkingPurchase(false);
         return;
       }
 
@@ -180,6 +183,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
       alert("Error inesperado al marcar compra");
     } finally {
       setMarkingPurchase(false);
+      setShowPurchaseDialog(false);
+      setPurchaseValue("");
     }
   }, [contact, purchaseValue, fetchContactData]);
 
@@ -297,7 +302,16 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           {showPurchaseDialog && (
             <div className="fixed inset-0 z-50 flex items-center justify-center">
               <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowPurchaseDialog(false)} />
-              <div className="bg-card p-6 rounded-lg shadow-lg w-full max-w-sm border border-border">
+              <div className="relative bg-card p-6 rounded-lg shadow-lg w-full max-w-sm border border-border">
+                <button
+                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setShowPurchaseDialog(false);
+                    setPurchaseValue("");
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
                 <h3 className="text-sm font-semibold mb-4">Monto de la compra</h3>
                 <div className="space-y-3">
                   <label className="text-xs font-medium text-muted-foreground">
