@@ -1371,6 +1371,65 @@ export function MessageThread({
         onActiveIdChange={handleMediaChange}
         contactLabel={contactDisplayName}
       />
+      {/* Diálogo de monto para marcar compra (móvil y desktop) */}
+      {showPurchaseDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => {
+              setShowPurchaseDialog(false);
+              setPurchaseValue("");
+            }}
+          />
+          <div className="relative bg-card p-6 rounded-lg shadow-lg w-full max-w-sm border border-border">
+            <button
+              className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setShowPurchaseDialog(false);
+                setPurchaseValue("");
+              }}
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h3 className="text-sm font-semibold mb-4">Monto de la compra</h3>
+            <div className="space-y-3">
+              <label className="text-xs font-medium text-muted-foreground">
+                ¿Cuánto pagó el cliente? (USD)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Ej: 110.00"
+                value={purchaseValue}
+                onChange={(e) => setPurchaseValue(e.target.value)}
+                className="w-full rounded-lg border border-input bg-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            <div className="flex justify-end gap-2 mt-6">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setShowPurchaseDialog(false);
+                  setPurchaseValue("");
+                }}
+                disabled={markingPurchase}
+              >
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={handleConfirmPurchase}
+                disabled={markingPurchase || !purchaseValue}
+              >
+                {markingPurchase ? "Enviando..." : "Confirmar compra"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
