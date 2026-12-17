@@ -259,6 +259,50 @@ export function MessageThread({
       refreshTimerRef.current = null;
     }, 700);
   }, [isRefreshing, onRefresh]);
+
+  const handleMarkPurchase = useCallback(async () => {
+    if (!conversation) return;
+    setPurchaseValue("");
+    setShowPurchaseDialog(true);
+  }, [conversation]);
+
+  const handleConfirmPurchase = useCallback(async () => {
+    if (!conversation || !contact) return;
+    setMarkingPurchase(true);
+    try {
+      const supabase = createClient();
+      const valueNum = purchaseValue ? parseFloat(purchaseValue) : undefined;
+
+      const res = await fetch(
+        `/api/v1/conversations/${conversation.id}/purchase`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ value: valueNum, currency: "USD" }),
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error("[message-thread] Error marcando compra:", err);
+        toast.error(err.error || "Error al marcar compra");
+        setMarkingPurchase(false);
+        return;
+      }
+
+      const data = await res.json();
+      console.log("[message-thread] Compra marcada:", data);
+      toast.success("Compra registrada en Meta");
+    } catch (err) {
+      console.error("[message-thread] Error inesperado:", err);
+      toast.error("Error inesperado al marcar compra");
+    } finally {
+      setMarkingPurchase(false);
+      setShowPurchaseDialog(false);
+      setPurchaseValue("");
+    }
+  }, [conversation, contact, purchaseValue]);
+
   const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
   // Which attachment the media viewer is showing. Lives here rather than in
   // the bubble so the viewer can page through every image/video in the
