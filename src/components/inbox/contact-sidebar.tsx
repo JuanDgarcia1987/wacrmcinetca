@@ -39,6 +39,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
   const [markingPurchase, setMarkingPurchase] = useState(false);
+  const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
+  const [purchaseValue, setPurchaseValue] = useState("");
 
   const fetchContactData = useCallback(async () => {
     if (!contact) return;
@@ -127,11 +129,17 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
   const handleMarkPurchase = useCallback(async () => {
     if (!contact) return;
+    setPurchaseValue("");
+    setShowPurchaseDialog(true);
+  }, [contact]);
+
+  const handleConfirmPurchase = useCallback(async () => {
+    if (!contact) return;
     setMarkingPurchase(true);
+    setShowPurchaseDialog(false);
     try {
       const supabase = createClient();
       // Obtener el ID de la conversación activa desde el contact
-      // Necesitamos encontrar la conversación de este contacto
       const { data: convData } = await supabase
         .from("conversations")
         .select("id")
@@ -145,12 +153,14 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
         return;
       }
 
+      const valueNum = purchaseValue ? parseFloat(purchaseValue) : undefined;
+
       const res = await fetch(
         `/api/v1/conversations/${convData.id}/purchase`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ value: valueNum, currency: "USD" }),
         }
       );
 
@@ -171,7 +181,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
     } finally {
       setMarkingPurchase(false);
     }
-  }, [contact, fetchContactData]);
+  }, [contact, purchaseValue, fetchContactData]);
 
   if (!contact) {
     return (
@@ -282,6 +292,47 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               Envía evento de compra a Meta y asigna tag "Compra completada"
             </p>
           </div>
+
+          {/* Diálogo de monto */}
+          {showPurchaseDialog && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center">
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowPurchaseDialog(false)} />
+              <div className="bg-card p-6 rounded-lg shadow-lg w-full max-w-sm border border-border">
+                <h3 className="text-sm font-semibold mb-4">Monto de la compra</h3>
+                <div className="space-y-3">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    ¿Cuánto pagó el cliente? (USD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="Ej: 110.00"
+                    value={purchaseValue}
+                    onChange={(e) => setPurchaseValue(e.target.value)}
+                    className="w-full rounded-lg border border-input bg-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 mt-6">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowPurchaseDialog(false)}
+                    disabled={markingPurchase}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={handleConfirmPurchase}
+                    disabled={markingPurchase || !purchaseValue}
+                  >
+                    {markingPurchase ? "Enviando..." : "Confirmar compra"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />
