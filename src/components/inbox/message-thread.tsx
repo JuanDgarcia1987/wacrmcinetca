@@ -27,6 +27,8 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  ShoppingCart,
+  X,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
@@ -238,6 +240,9 @@ export function MessageThread({
   // doesn't feel like a no-op. Cleared via the timer ref on unmount.
   const [isRefreshing, setIsRefreshing] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [markingPurchase, setMarkingPurchase] = useState(false);
+  const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
+  const [purchaseValue, setPurchaseValue] = useState("");
   useEffect(() => {
     return () => {
       if (refreshTimerRef.current !== null) {
@@ -1085,6 +1090,20 @@ export function MessageThread({
               />
             </button>
           )}
+
+          {/* Marcar como compra — móvil y desktop */}
+          <button
+            type="button"
+            onClick={handleMarkPurchase}
+            disabled={markingPurchase}
+            aria-label="Marcar como compra"
+            title="Marcar como compra"
+            className={cn(
+              "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
+            )}
+          >
+            <ShoppingCart className="h-3.5 w-3.5" />
+          </button>
 
           {/* Status dropdown */}
           <DropdownMenu>
