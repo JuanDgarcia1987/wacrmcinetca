@@ -275,11 +275,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               onClick={handleMarkPurchase}
               disabled={markingPurchase}
             >
-              {markingPurchase ? (
-                <ShoppingCart className="h-3 w-3 mr-2" /> Marcando...
-              ) : (
-                <ShoppingCart className="h-3 w-3 mr-2" /> Marcar como compra
-              )}
+              <ShoppingCart className="h-3 w-3 mr-2" />
+              {markingPurchase ? "Marcando..." : "Marcar como compra"}
             </Button>
             <p className="mt-1 text-xs text-muted-foreground">
               Envía evento de compra a Meta y asigna tag "Compra completada"
