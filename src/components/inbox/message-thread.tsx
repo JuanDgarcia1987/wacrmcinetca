@@ -154,7 +154,7 @@ function groupMessagesByDate(messages: Message[]) {
   return groups;
 }
 
-const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
+const STATUS_OPTIONS: { label: string; value: string; color: string }[] = [
   { label: "Abierta", value: "open", color: "text-primary" },
   { label: "Pendiente", value: "pending", color: "text-amber-400" },
   { label: "Pagado", value: "open", color: "text-blue-400" },
