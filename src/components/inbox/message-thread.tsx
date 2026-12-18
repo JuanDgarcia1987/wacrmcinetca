@@ -91,7 +91,7 @@ interface MessageThreadProps {
   onOlderMessagesLoaded?: (messages: Message[]) => void;
   onNewMessage: (message: Message) => void;
   onUpdateMessage: (id: string, updates: Partial<Message>) => void;
-  onStatusChange: (conversationId: string, status: ConversationStatus) => void;
+  onStatusChange: (conversationId: string, status: string) => void;
   onAssignChange: (
     conversationId: string,
     assignedAgentId: string | null,
@@ -802,7 +802,7 @@ export function MessageThread({
   );
 
   const handleStatusChange = useCallback(
-    async (status: ConversationStatus) => {
+    async (status: string) => {
       if (!conversation) return;
 
       const supabase = createClient();
