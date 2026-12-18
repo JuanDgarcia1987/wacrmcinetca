@@ -61,19 +61,7 @@ export function ConversationList({
   const t = useTranslations("Inbox.conversationList");
   
   const FILTER_OPTIONS: { label: string; value: string }[] = useMemo(() => [
-    { label: t("filterAll"), value: "all" },
-    { label: t("filterUnread"), value: "unread" },
-    { label: t("filterWaiting"), value: "waiting" },
-    { label: t("filterUnassigned"), value: "unassigned" },
-    { label: t("filterExpiring"), value: "expiring" },
-    { label: "Abierta", value: "open" },
-    { label: "Pendiente", value: "pending" },
-    { label: "Pagado", value: "paid" },
-    { label: "En Proceso", value: "processing" },
-    { label: "Enviado", value: "shipped" },
-    { label: "Entregado", value: "delivered" },
-    { label: "No Interesado", value: "not_interested" },
-    { label: "Cerrada", value: "closed" },
+    { label: "Todas", value: "all" },
   ], [t]);
 
   const [search, setSearch] = useState("");
