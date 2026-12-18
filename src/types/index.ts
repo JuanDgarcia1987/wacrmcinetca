@@ -166,7 +166,7 @@ export interface ContactNote {
   created_at: string;
 }
 
-export type ConversationStatus = 'open' | 'pending' | 'paid' | 'shipped' | 'delivered' | 'not_interested' | 'closed';
+export type ConversationStatus = 'open' | 'pending' | 'closed';
 
 export interface Conversation {
   id: string;

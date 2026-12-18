@@ -154,14 +154,14 @@ function groupMessagesByDate(messages: Message[]) {
   return groups;
 }
 
-const STATUS_OPTIONS: { label: string; value: string; color: string }[] = [
+const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
   { label: "Abierta", value: "open", color: "text-primary" },
   { label: "Pendiente", value: "pending", color: "text-amber-400" },
-  { label: "Pagado", value: "paid", color: "text-blue-400" },
-  { label: "En Proceso", value: "processing", color: "text-cyan-400" },
-  { label: "Enviado", value: "shipped", color: "text-purple-400" },
-  { label: "Entregado", value: "delivered", color: "text-emerald-400" },
-  { label: "No Interesado", value: "not_interested", color: "text-red-400" },
+  { label: "Pagado", value: "open", color: "text-blue-400" },
+  { label: "En Proceso", value: "open", color: "text-cyan-400" },
+  { label: "Enviado", value: "open", color: "text-purple-400" },
+  { label: "Entregado", value: "open", color: "text-emerald-400" },
+  { label: "No Interesado", value: "closed", color: "text-red-400" },
   { label: "Cerrada", value: "closed", color: "text-muted-foreground" },
 ];
 
