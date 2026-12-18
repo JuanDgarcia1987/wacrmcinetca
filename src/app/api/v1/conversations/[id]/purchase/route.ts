@@ -1,6 +1,6 @@
 // ============================================================
 // POST /api/v1/conversations/{id}/purchase — marcar como venta
-// Envía evento Purchase a Meta Conversions API y asigna tag
+// Envía evento Purchase a Meta Conversions API con ctwa_clid
 // ============================================================
 
 import { NextResponse } from 'next/server';
@@ -33,10 +33,10 @@ export async function POST(
       return NextResponse.json({ error: 'Cuerpo inválido' }, { status: 400 });
     }
 
-    // Leer la conversación para obtener user_id y contact_id
+    // Leer conversación con ctwa_clid para atribución
     const { data: conversation, error: convError } = await ctx.supabase
       .from('conversations')
-      .select('id, user_id, contact_id, account_id')
+      .select('id, user_id, contact_id, account_id, ctwa_clid')
       .eq('id', conversationId)
       .eq('account_id', ctx.accountId)
       .maybeSingle();
@@ -64,15 +64,22 @@ export async function POST(
       return NextResponse.json({ error: 'El contacto no tiene teléfono' }, { status: 400 });
     }
 
-    // Enviar evento Purchase a Meta Conversions API
-    const result = await sendPurchaseEvent({
+    // Enviar evento Purchase con ctwa_clid para atribución al anuncio
+    const purchaseParams: Record<string, unknown> = {
       phoneNumber: contact.phone,
       value: body.value,
       currency: body.currency ?? 'USD',
       items: body.items,
       orderId: body.orderId,
       clientUserId: conversation.id,
-    });
+    };
+
+    // Incluir ctwa_clid si existe (atribución Click-to-WhatsApp)
+    if (conversation.ctwa_clid) {
+      purchaseParams.ctwaClid = conversation.ctwa_clid;
+    }
+
+    const result = await sendPurchaseEvent(purchaseParams as any);
 
     if (!result.success) {
       console.error('[api/purchase] Meta error:', result.error);
@@ -82,54 +89,7 @@ export async function POST(
       );
     }
 
-    // Asignar tag "Compra completada" al contacto
-    const userId = conversation.user_id;
-    const contactId = contact.id;
-
-    if (userId && contactId) {
-      try {
-        // Buscar tag existente
-        const { data: existingTags } = await ctx.supabase
-          .from('tags')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('name', 'Compra completada')
-          .maybeSingle();
-
-        let tagId = existingTags?.id;
-
-        if (!tagId) {
-          const { data: newTag, error: tagError } = await ctx.supabase
-            .from('tags')
-            .insert({
-              user_id: userId,
-              name: 'Compra completada',
-              color: '#10b981',
-            })
-            .select('id')
-            .single();
-
-          if (tagError) {
-            console.warn('[api/purchase] no se pudo crear tag:', tagError.message);
-          } else {
-            tagId = newTag.id;
-          }
-        }
-
-        if (tagId) {
-          await ctx.supabase
-            .from('contact_tags')
-            .insert({
-              contact_id: contactId,
-              tag_id: tagId,
-            });
-        }
-      } catch (tagErr) {
-        console.warn('[api/purchase] error asignando tag:', tagErr);
-      }
-    }
-
-    return NextResponse.json({ ok: true, purchaseSent: true });
+    return NextResponse.json({ ok: true, purchaseSent: true, attributed: !!conversation.ctwa_clid });
   } catch (error) {
     console.error('[api/purchase] unexpected error:', error);
     return NextResponse.json(
