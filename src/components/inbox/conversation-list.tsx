@@ -38,10 +38,11 @@ interface ConversationListProps {
   initialFilter?: InboxFilter;
 }
 
-const STATUS_COLORS: Record<ConversationStatus, string> = {
+const STATUS_COLORS: Record<string, string> = {
   open: "bg-primary",
   pending: "bg-amber-500",
   paid: "bg-blue-500",
+  processing: "bg-cyan-500",
   shipped: "bg-purple-500",
   delivered: "bg-emerald-500",
   not_interested: "bg-red-500",

@@ -154,11 +154,11 @@ function groupMessagesByDate(messages: Message[]) {
   return groups;
 }
 
-const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string }[] = [
-  { label: "Open", value: "open", color: "text-green-500" },
-  { label: "Pending", value: "pending", color: "text-amber-400" },
+const STATUS_OPTIONS: { label: string; value: string; color: string }[] = [
+  { label: "Abierta", value: "open", color: "text-primary" },
+  { label: "Pendiente", value: "pending", color: "text-amber-400" },
   { label: "Pagado", value: "paid", color: "text-blue-400" },
-  { label: "En Proceso", value: "paid", color: "text-cyan-400" },
+  { label: "En Proceso", value: "processing", color: "text-cyan-400" },
   { label: "Enviado", value: "shipped", color: "text-purple-400" },
   { label: "Entregado", value: "delivered", color: "text-emerald-400" },
   { label: "No Interesado", value: "not_interested", color: "text-red-400" },
@@ -1160,7 +1160,7 @@ export function MessageThread({
                   "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
                   currentStatus?.color ?? "text-muted-foreground"
                 )}>
-                {currentStatus ? t(`status${currentStatus.label}`) : t("status")}
+                {currentStatus ? currentStatus.label : t("status")}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -1173,7 +1173,7 @@ export function MessageThread({
                   onClick={() => handleStatusChange(opt.value)}
                   className={cn("text-sm", opt.color)}
                 >
-                  {t(`status${opt.label}`)}
+                  {opt.label}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
