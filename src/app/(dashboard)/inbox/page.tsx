@@ -528,11 +528,12 @@ function InboxPageInner() {
 
   const handleStatusChange = useCallback(
     (conversationId: string, status: string) => {
+      const st = status as ConversationStatus;
       setConversations((prev) =>
-        prev.map((c) => (c.id === conversationId ? { ...c, status } : c))
+        prev.map((c) => (c.id === conversationId ? { ...c, status: st } : c))
       );
       if (activeConversation?.id === conversationId) {
-        setActiveConversation((prev) => (prev ? { ...prev, status } : prev));
+        setActiveConversation((prev) => (prev ? { ...prev, status: st } : prev));
       }
     },
     [activeConversation]
