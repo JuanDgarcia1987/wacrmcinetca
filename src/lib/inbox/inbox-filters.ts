@@ -8,6 +8,11 @@ export const INBOX_FILTERS = [
   "expiring",
   "open",
   "pending",
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "not_interested",
   "closed",
 ] as const;
 
