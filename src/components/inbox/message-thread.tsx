@@ -802,19 +802,26 @@ export function MessageThread({
     async (status: string) => {
       if (!conversation) return;
 
-      const supabase = createClient();
       const tagName = status.replace('tag:', '');
-      const { data: tags } = await supabase
-        .from('tags')
-        .select('id')
-        .eq('name', tagName)
-        .maybeSingle();
-      if (tags?.id && conversation.contact_id) {
-        await supabase.from('contact_tags').insert({
+      if (!conversation.contact_id) {
+        toast.error('El contacto no tiene ID');
+        return;
+      }
+      
+      const res = await fetch('/api/tags/assign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           contact_id: conversation.contact_id,
-          tag_id: tags.id,
-        });
+          tag_name: tagName,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok) {
         toast.success('Etiqueta "' + tagName + '" asignada');
+      } else {
+        toast.error(data.error || 'Error al asignar etiqueta');
       }
     },
     [conversation]
