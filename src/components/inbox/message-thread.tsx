@@ -157,11 +157,11 @@ function groupMessagesByDate(messages: Message[]) {
 const STATUS_OPTIONS: { label: string; value: string; color: string }[] = [
   { label: "Abierta", value: "open", color: "text-primary" },
   { label: "Pendiente", value: "pending", color: "text-amber-400" },
-  { label: "Pagado", value: "open", color: "text-blue-400" },
-  { label: "En Proceso", value: "open", color: "text-cyan-400" },
-  { label: "Enviado", value: "open", color: "text-purple-400" },
-  { label: "Entregado", value: "open", color: "text-emerald-400" },
-  { label: "No Interesado", value: "closed", color: "text-red-400" },
+  { label: "Pagado", value: "tag:Pagado", color: "text-blue-400" },
+  { label: "En Proceso", value: "tag:En Proceso", color: "text-cyan-400" },
+  { label: "Enviado", value: "tag:Enviado", color: "text-purple-400" },
+  { label: "Entregado", value: "tag:Entregado", color: "text-emerald-400" },
+  { label: "No Interesado", value: "tag:No Interesado", color: "text-red-400" },
   { label: "Cerrada", value: "closed", color: "text-muted-foreground" },
 ];
 
@@ -806,6 +806,26 @@ export function MessageThread({
       if (!conversation) return;
 
       const supabase = createClient();
+
+      // Si el valor empieza con "tag:", asignar etiqueta al contacto
+      if (status.startsWith('tag:')) {
+        const tagName = status.replace('tag:', '');
+        const { data: tags } = await supabase
+          .from('tags')
+          .select('id')
+          .eq('name', tagName)
+          .maybeSingle();
+        if (tags?.id && conversation.contact_id) {
+          await supabase.from('contact_tags').insert({
+            contact_id: conversation.contact_id,
+            tag_id: tags.id,
+          });
+          toast.success('Etiqueta "' + tagName + '" asignada');
+        }
+        return;
+      }
+
+      // Estados tradicionales
       await supabase
         .from("conversations")
         .update({ status })
