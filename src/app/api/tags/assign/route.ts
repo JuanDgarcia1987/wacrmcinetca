@@ -1,10 +1,12 @@
 // ============================================================
 // POST /api/tags/assign — asignar etiqueta a un contacto
-// Usa service role para saltarse RLS
+// Reemplaza cualquier etiqueta de segmentación anterior
 // ============================================================
 
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+
+const TAG_NAMES = ["Pagado", "En Proceso", "Enviado", "Entregado", "No Interesado"];
 
 export async function POST(request: Request) {
   try {
@@ -20,30 +22,46 @@ export async function POST(request: Request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
-    const { data: tag } = await supabase
+    // Buscar el tag nuevo por nombre
+    const { data: newTag } = await supabase
       .from("tags")
       .select("id")
       .eq("name", tag_name)
       .maybeSingle();
 
-    if (!tag) {
+    if (!newTag) {
       return NextResponse.json({ error: "Tag no encontrado: " + tag_name }, { status: 404 });
     }
 
+    // Buscar los IDs de todas las etiquetas de segmentación
+    const { data: allTags } = await supabase
+      .from("tags")
+      .select("id, name")
+      .in("name", TAG_NAMES);
+
+    const tagIds = (allTags || []).map((t: { id: string }) => t.id);
+
+    // Quitar todas las etiquetas de segmentación anteriores del contacto
+    if (tagIds.length > 0) {
+      await supabase
+        .from("contact_tags")
+        .delete()
+        .eq("contact_id", contact_id)
+        .in("tag_id", tagIds);
+    }
+
+    // Asignar la nueva etiqueta
     const { error } = await supabase.from("contact_tags").insert({
       contact_id: contact_id,
-      tag_id: tag.id,
+      tag_id: newTag.id,
     });
 
     if (error) {
-      if (error.code === "23505") {
-        return NextResponse.json({ ok: true, message: "Tag ya asignado" });
-      }
       console.error("[api/tags/assign] error:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, message: "Tag asignado" });
+    return NextResponse.json({ ok: true, message: 'Etiqueta "' + tag_name + '" asignada' });
   } catch (err) {
     console.error("[api/tags/assign] unexpected error:", err);
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
