@@ -41,6 +41,10 @@ interface ConversationListProps {
 const STATUS_COLORS: Record<ConversationStatus, string> = {
   open: "bg-primary",
   pending: "bg-amber-500",
+  paid: "bg-blue-500",
+  shipped: "bg-purple-500",
+  delivered: "bg-emerald-500",
+  not_interested: "bg-red-500",
   closed: "bg-muted-foreground",
 };
 
